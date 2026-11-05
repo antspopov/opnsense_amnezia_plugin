@@ -10,27 +10,19 @@
         // Import functionality
         $("#import_config").click(function() {
             var configText = $("#config_text").val();
+            $("#import_result").hide().text('');
             if (!configText.trim()) {
-                alert("{{ lang._('Please enter configuration text or select a file.') }}");
+                $("#import_result").addClass('alert-danger').removeClass('alert-success').text("{{ lang._('Please enter configuration text or select a file.') }}").show();
                 return;
             }
-            
-            $.ajax({
-                url: "/api/amneziawg/import/parse",
-                type: "POST",
-                data: { config: configText },
-                success: function(response) {
-                    if (response.status === 'ok') {
-                        // Store data in localStorage and redirect to instances page
-                        localStorage.setItem('amneziawg_import_data', JSON.stringify(response.data));
-                        window.location.href = "/ui/amneziawg/general#instances";
-                    } else {
-                        alert("{{ lang._('Error parsing configuration:') }} " + response.message);
-                    }
-                },
-                error: function() {
-                    alert("{{ lang._('Error parsing configuration.') }}");
+
+            ajaxCall("/api/amneziawg/import/parse", {config: configText}, function(data) {
+                if (data && data.status === 'ok') {
+                    window.location.href = "/ui/amneziawg/general#instances";
+                    return;
                 }
+                var message = (data && data.message) ? data.message : "{{ lang._('Error parsing configuration.') }}";
+                $("#import_result").addClass('alert-danger').removeClass('alert-success').text(message).show();
             });
         });
         
@@ -94,6 +86,7 @@
                                         <i class="fa fa-fw fa-trash"></i> {{ lang._('Clear') }}
                                     </button>
                                 </div>
+                                <div id="import_result" class="alert" style="display:none; margin-top: 15px;"></div>
                             </div>
                         </div>
                         

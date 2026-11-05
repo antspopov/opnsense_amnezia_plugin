@@ -1,7 +1,7 @@
 <model>
     <mount>//OPNsense/amneziawg/instance</mount>
     <description>AmneziaWG instance configuration</description>
-    <version>1.0.0</version>
+    <version>1.1.0</version>
     <items>
         <instances>
             <instance type=".\InstanceField">
@@ -60,18 +60,34 @@
                 <s2 type="IntegerField">
                     <Default>321</Default>
                 </s2>
-                <h1 type="IntegerField">
+                <h1 type="TextField">
                     <Default>2008066467</Default>
                 </h1>
-                <h2 type="IntegerField">
+                <h2 type="TextField">
                     <Default>2351746464</Default>
                 </h2>
-                <h3 type="IntegerField">
+                <h3 type="TextField">
                     <Default>3053333659</Default>
                 </h3>
-                <h4 type="IntegerField">
+                <h4 type="TextField">
                     <Default>1789444460</Default>
                 </h4>
+                <s3 type="IntegerField"/>
+                <s4 type="IntegerField"/>
+                <i1 type="TextField"/>
+                <i2 type="TextField"/>
+                <i3 type="TextField"/>
+                <i4 type="TextField"/>
+                <i5 type="TextField"/>
+                <header_protection_key type="TextField"/>
+                <content_padding_addition type="TextField"/>
+                <rekey_after_time type="TextField"/>
+                <rekey_timeout type="TextField"/>
+                <reject_after_time type="TextField"/>
+                <keepalive_timeout type="TextField"/>
+                <max_handshake_attempts type="TextField"/>
+                <random_trailers type="TextField"/>
+                <disable_cookies type="TextField"/>
                 <userland type="BooleanField">
                     <Default>0</Default>
                 </userland>
@@ -89,10 +105,8 @@
                     <Required>Y</Required>
                     <ValidationMessage>A peer endpoint is required</ValidationMessage>
                 </peer_endpoint>
-                <peer_persistent_keepalive type="IntegerField">
+                <peer_persistent_keepalive type="TextField">
                     <Default>25</Default>
-                    <MinimumValue>1</MinimumValue>
-                    <MaximumValue>86400</MaximumValue>
                 </peer_persistent_keepalive>
                 <peer_routes type="TextField"/>
                 <!-- Volatile fields -->

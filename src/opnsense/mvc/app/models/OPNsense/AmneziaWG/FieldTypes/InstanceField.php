@@ -1,6 +1,6 @@
 <?php
 
-namespace OPNsense\AmneziaWG;
+namespace OPNsense\AmneziaWG\FieldTypes;
 
 use OPNsense\Base\FieldTypes\ArrayField;
 
@@ -13,11 +13,11 @@ class InstanceField extends ArrayField
     {
         foreach ($this->internalChildnodes as $node) {
             if (!$node->getInternalIsVirtual()) {
-                $node->cnfFilename = "/usr/local/etc/amneziawg/awg{$node->instance}.conf";
-                $node->statFilename = "/usr/local/etc/amneziawg/awg{$node->instance}.stat";
+                $node->cnfFilename = "/usr/local/etc/amnezia/awg{$node->instance}.conf";
+                $node->statFilename = "/usr/local/etc/amnezia/awg{$node->instance}.stat";
                 $node->interface = "awg{$node->instance}";
             }
         }
         return parent::actionPostLoadingEvent();
     }
-} 
+}

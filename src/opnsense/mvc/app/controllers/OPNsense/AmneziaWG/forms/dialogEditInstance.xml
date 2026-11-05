@@ -183,7 +183,151 @@
         <id>instance.h4</id>
         <label>H4</label>
         <type>text</type>
-        <help>AmneziaWG h4 parameter.</help>
+        <help>AmneziaWG h4 parameter. AWG 2 accepts a single value or a range.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.s3</id>
+        <label>S3</label>
+        <type>text</type>
+        <help>AWG 2 junk size before a cookie packet.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.s4</id>
+        <label>S4</label>
+        <type>text</type>
+        <help>AWG 2 junk size before a data packet.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.i1</id>
+        <label>I1</label>
+        <type>text</type>
+        <help>AWG 2 custom signature packet sent before the handshake.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.i2</id>
+        <label>I2</label>
+        <type>text</type>
+        <help>AWG 2 custom signature packet.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.i3</id>
+        <label>I3</label>
+        <type>text</type>
+        <help>AWG 2 custom signature packet.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.i4</id>
+        <label>I4</label>
+        <type>text</type>
+        <help>AWG 2 custom signature packet.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.i5</id>
+        <label>I5</label>
+        <type>text</type>
+        <help>AWG 2 custom signature packet.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.header_protection_key</id>
+        <label>Header protection key</label>
+        <type>text</type>
+        <help>AWG 3 HeaderProtectionKey.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.content_padding_addition</id>
+        <label>Content padding addition</label>
+        <type>text</type>
+        <help>AWG 3 ContentPaddingAddition.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.rekey_after_time</id>
+        <label>Rekey after time</label>
+        <type>text</type>
+        <help>AWG 3 RekeyAfterTime.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.rekey_timeout</id>
+        <label>Rekey timeout</label>
+        <type>text</type>
+        <help>AWG 3 RekeyTimeout.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.reject_after_time</id>
+        <label>Reject after time</label>
+        <type>text</type>
+        <help>AWG 3 RejectAfterTime.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.keepalive_timeout</id>
+        <label>Keepalive timeout</label>
+        <type>text</type>
+        <help>AWG 3 KeepaliveTimeout.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.max_handshake_attempts</id>
+        <label>Max handshake attempts</label>
+        <type>text</type>
+        <help>AWG 3 MaxHandshakeAttempts.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.random_trailers</id>
+        <label>Random trailers</label>
+        <type>text</type>
+        <help>AWG 3 RandomTrailers.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>instance.disable_cookies</id>
+        <label>Disable cookies</label>
+        <type>text</type>
+        <help>AWG 3 DisableCookies (true or false).</help>
         <grid_view>
             <visible>false</visible>
         </grid_view>

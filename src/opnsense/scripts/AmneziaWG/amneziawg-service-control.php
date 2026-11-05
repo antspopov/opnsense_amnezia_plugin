@@ -15,7 +15,7 @@ require_once('system.inc');
 /**
  * Execute command with timeout
  */
-function exec_with_timeout($command, $timeout = 30)
+function exec_with_timeout($command, $timeout = 30, &$output_text = null)
 {
     $descriptorspec = array(
         0 => array("pipe", "r"),  // stdin
@@ -26,6 +26,7 @@ function exec_with_timeout($command, $timeout = 30)
     $process = proc_open($command, $descriptorspec, $pipes);
     
     if (!is_resource($process)) {
+        $output_text = 'failed to start command';
         return false;
     }
     
@@ -47,6 +48,7 @@ function exec_with_timeout($command, $timeout = 30)
         if (time() - $start_time > $timeout) {
             proc_terminate($process);
             proc_close($process);
+            $output_text = trim($output . $error . "\ntimeout");
             return false;
         }
         
@@ -56,14 +58,76 @@ function exec_with_timeout($command, $timeout = 30)
         
         usleep(100000); // 0.1 second
     }
+
+    $output .= stream_get_contents($pipes[1]);
+    $error .= stream_get_contents($pipes[2]);
     
     fclose($pipes[0]);
     fclose($pipes[1]);
     fclose($pipes[2]);
     
     $return_value = proc_close($process);
+    $output_text = trim($output . ($error !== '' ? "\n" . $error : ''));
     
     return $return_value === 0;
+}
+
+function amneziawg_install_gateway_route($interface)
+{
+    global $config;
+
+    $opt = null;
+    foreach ($config['interfaces'] ?? [] as $name => $iface) {
+        if (is_array($iface) && ($iface['if'] ?? '') === $interface) {
+            $opt = $name;
+            break;
+        }
+    }
+    if ($opt === null) {
+        return;
+    }
+
+    $gateways = $config['OPNsense']['Gateways']['gateway_item'] ?? [];
+    if (isset($gateways['interface'])) {
+        $gateways = [$gateways];
+    }
+    foreach ($gateways as $gw) {
+        if (!is_array($gw) || ($gw['interface'] ?? '') !== $opt) {
+            continue;
+        }
+        $address = $gw['gateway'] ?? '';
+        if (!filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
+            continue;
+        }
+        exec('/sbin/route delete -host ' . escapeshellarg($address) . ' -iface ' . escapeshellarg($interface));
+        exec('/sbin/route add -host ' . escapeshellarg($address) . ' -iface ' . escapeshellarg($interface));
+    }
+}
+
+function amneziawg_ensure_module()
+{
+    exec('/sbin/kldstat -q -n if_amn', $unused, $loaded);
+    if ($loaded !== 0) {
+        $log = '';
+        if (!exec_with_timeout('/sbin/kldload if_amn', 10, $log)) {
+            return $log !== '' ? $log : 'failed to load if_amn';
+        }
+    }
+    return '';
+}
+
+function amneziawg_conf_value($value)
+{
+    if (is_array($value)) {
+        $parts = [];
+        foreach ($value as $item) {
+            if (is_scalar($item) && (string)$item !== '') {
+                $parts[] = (string)$item;
+            }
+        }
+        return implode(', ', $parts);
+    }
+    return (string)$value;
 }
 
 /**
@@ -146,12 +210,11 @@ function generate_amneziawg_config($instance_uuid, $instance_config)
     }
     
     if (!empty($instance_config['address'])) {
-        $conf_content .= "Address = {$instance_config['address']}\n";
+        $conf_content .= 'Address = ' . amneziawg_conf_value($instance_config['address']) . "\n";
     }
     
-    if (!empty($instance_config['dns'])) {
-        $conf_content .= "DNS = {$instance_config['dns']}\n";
-    }
+    // DNS from a client profile is kept in the model only. awg-quick feeds it to
+    // resolvconf and would replace the firewall resolver.
     
     if (!empty($instance_config['table'])) {
         $conf_content .= "Table = {$instance_config['table']}\n";
@@ -169,41 +232,26 @@ function generate_amneziawg_config($instance_uuid, $instance_config)
         $conf_content .= "MTU = {$instance_config['mtu']}\n";
     }
     
-    // AmneziaWG specific parameters
-    if (!empty($instance_config['jc'])) {
-        $conf_content .= "Jc = {$instance_config['jc']}\n";
-    }
-    
-    if (!empty($instance_config['jmin'])) {
-        $conf_content .= "Jmin = {$instance_config['jmin']}\n";
-    }
-    
-    if (!empty($instance_config['jmax'])) {
-        $conf_content .= "Jmax = {$instance_config['jmax']}\n";
-    }
-    
-    if (!empty($instance_config['s1'])) {
-        $conf_content .= "S1 = {$instance_config['s1']}\n";
-    }
-    
-    if (!empty($instance_config['s2'])) {
-        $conf_content .= "S2 = {$instance_config['s2']}\n";
-    }
-    
-    if (!empty($instance_config['h1'])) {
-        $conf_content .= "H1 = {$instance_config['h1']}\n";
-    }
-    
-    if (!empty($instance_config['h2'])) {
-        $conf_content .= "H2 = {$instance_config['h2']}\n";
-    }
-    
-    if (!empty($instance_config['h3'])) {
-        $conf_content .= "H3 = {$instance_config['h3']}\n";
-    }
-    
-    if (!empty($instance_config['h4'])) {
-        $conf_content .= "H4 = {$instance_config['h4']}\n";
+    $awg_params = [
+        'jc' => 'Jc', 'jmin' => 'Jmin', 'jmax' => 'Jmax',
+        's1' => 'S1', 's2' => 'S2', 's3' => 'S3', 's4' => 'S4',
+        'h1' => 'H1', 'h2' => 'H2', 'h3' => 'H3', 'h4' => 'H4',
+        'i1' => 'I1', 'i2' => 'I2', 'i3' => 'I3', 'i4' => 'I4', 'i5' => 'I5',
+        'header_protection_key' => 'HeaderProtectionKey',
+        'content_padding_addition' => 'ContentPaddingAddition',
+        'rekey_after_time' => 'RekeyAfterTime',
+        'rekey_timeout' => 'RekeyTimeout',
+        'reject_after_time' => 'RejectAfterTime',
+        'keepalive_timeout' => 'KeepaliveTimeout',
+        'max_handshake_attempts' => 'MaxHandshakeAttempts',
+        'random_trailers' => 'RandomTrailers',
+        'disable_cookies' => 'DisableCookies',
+    ];
+    foreach ($awg_params as $field => $conf_key) {
+        if (!isset($instance_config[$field]) || $instance_config[$field] === '' || $instance_config[$field] === null) {
+            continue;
+        }
+        $conf_content .= $conf_key . ' = ' . amneziawg_conf_value($instance_config[$field]) . "\n";
     }
     
     if (!empty($instance_config['userland']) && $instance_config['userland'] == '1') {
@@ -221,7 +269,7 @@ function generate_amneziawg_config($instance_uuid, $instance_config)
     }
     
     if (!empty($instance_config['peer_allowed_ips'])) {
-        $conf_content .= "AllowedIPs = {$instance_config['peer_allowed_ips']}\n";
+        $conf_content .= 'AllowedIPs = ' . amneziawg_conf_value($instance_config['peer_allowed_ips']) . "\n";
     }
     
     if (!empty($instance_config['peer_endpoint'])) {
@@ -252,10 +300,9 @@ function amneziawg_start_instance($instance_uuid, $instance_config)
         return "Interface $interface is already running";
     }
     
-    // Load kernel module if needed (with timeout)
-    $module_check = shell_exec("timeout 5 kldstat | grep -q if_amn; echo $?");
-    if (trim($module_check) !== '0') {
-        exec_with_timeout('/sbin/kldload if_amn', 10);
+    $module_error = amneziawg_ensure_module();
+    if ($module_error !== '') {
+        return "Failed to load if_amn for $interface: $module_error";
     }
     
     // Generate and write configuration
@@ -264,20 +311,24 @@ function amneziawg_start_instance($instance_uuid, $instance_config)
     
     // Create directory if it doesn't exist
     if (!is_dir("/usr/local/etc/amnezia")) {
-        mkdir("/usr/local/etc/amnezia", 0755, true);
+        mkdir("/usr/local/etc/amnezia", 0700, true);
     }
     
     file_put_contents($conf_file, $conf_content);
+    chmod($conf_file, 0600);
     
     // Apply configuration using awg-quick with timeout
     $command = "/usr/local/bin/awg-quick up $interface";
-    $result = exec_with_timeout($command, 30);
+    $log = '';
+    $result = exec_with_timeout($command, 30, $log);
     
     if ($result) {
+        exec('/sbin/ifconfig ' . escapeshellarg($interface) . ' group amneziawg');
+        amneziawg_install_gateway_route($interface);
         return "Interface $interface started successfully";
-    } else {
-        return "Failed to start interface $interface";
     }
+
+    return "Failed to start interface $interface" . ($log !== '' ? ": $log" : '');
 }
 
 /**
@@ -346,10 +397,9 @@ function amneziawg_restart_instance_with_config($instance_uuid, $instance_config
     // Wait a moment
     sleep(1);
     
-    // Load kernel module if needed (with timeout)
-    $module_check = shell_exec("timeout 5 kldstat | grep -q if_amn; echo $?");
-    if (trim($module_check) !== '0') {
-        exec_with_timeout('/sbin/kldload if_amn', 10);
+    $module_error = amneziawg_ensure_module();
+    if ($module_error !== '') {
+        return "Failed to load if_amn for $interface: $module_error";
     }
     
     // Generate and write new configuration
@@ -358,20 +408,24 @@ function amneziawg_restart_instance_with_config($instance_uuid, $instance_config
     
     // Create directory if it doesn't exist
     if (!is_dir("/usr/local/etc/amnezia")) {
-        mkdir("/usr/local/etc/amnezia", 0755, true);
+        mkdir("/usr/local/etc/amnezia", 0700, true);
     }
     
     file_put_contents($conf_file, $conf_content);
+    chmod($conf_file, 0600);
     
     // Start the interface with new config
     $command = "/usr/local/bin/awg-quick up $interface";
-    $result = exec_with_timeout($command, 30);
+    $log = '';
+    $result = exec_with_timeout($command, 30, $log);
     
     if ($result) {
+        exec('/sbin/ifconfig ' . escapeshellarg($interface) . ' group amneziawg');
+        amneziawg_install_gateway_route($interface);
         return "Interface $interface restarted successfully with new config";
-    } else {
-        return "Failed to restart interface $interface";
     }
+
+    return "Failed to restart interface $interface" . ($log !== '' ? ": $log" : '');
 }
 
 
